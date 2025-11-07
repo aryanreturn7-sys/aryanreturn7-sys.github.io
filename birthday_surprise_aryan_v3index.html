@@ -141,6 +141,7 @@ Thank you for becoming the dearest part of my life. I promise to give you as muc
             <h2>Page 4 — Love Meter</h2>
             <p>Press "Fill Love" to fill the meter. See how much love overflows! ❤️</p>
             <div class="meter" id="meter"><div class="meter-fill" id="meterFill"></div></div>
+            <div id="meterMessage" style="text-align:center; min-height: 24px; color:var(--accent2); font-weight:700; margin-bottom: 10px;"></div>
             <div style="text-align:center">
               <button class="btn btn-primary" id="fillLove">Fill Love</button>
             </div>
@@ -259,7 +260,7 @@ Thank you for becoming the dearest part of my life. I promise to give you as muc
     setInterval(()=> spawnHeart(), 1200);
 
     /***********************
-     * WebAudio birthday melody
+     * WebAudio birthday melody & SOUND EFFECTS
      ***********************/
     let audioCtx = null;
     let masterGain = null;
@@ -296,6 +297,45 @@ Thank you for becoming the dearest part of my life. I promise to give you as muc
       g.gain.linearRampToValueAtTime(0.0001, time + dur);
       osc.stop(time + dur + 0.02);
     }
+
+    function playInteractionSound(type){
+      if(!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.connect(g); g.connect(masterGain);
+      g.gain.value = 0;
+      
+      switch(type){
+        case 'pop': // For Tap the Hearts
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, now);
+          g.gain.linearRampToValueAtTime(0.12, now + 0.001);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.2);
+          break;
+        case 'tap': // For Love Meter fill
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.linearRampToValueAtTime(660, now + 0.05);
+          g.gain.linearRampToValueAtTime(0.08, now + 0.001);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+          osc.start(now);
+          osc.stop(now + 0.15);
+          break;
+        case 'sparkle': // For Gift Box Open
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(1000, now);
+          osc.frequency.linearRampToValueAtTime(1500, now + 0.3);
+          g.gain.linearRampToValueAtTime(0.15, now + 0.001);
+          g.gain.linearRampToValueAtTime(0.0001, now + 0.5);
+          osc.start(now);
+          osc.stop(now + 0.5);
+          break;
+      }
+    }
+
     const melody = [
       ['G4',0.4], ['G4',0.4], ['A4',0.8], ['G4',0.8], ['C5',0.8], ['B4',1.0],
       ['G4',0.4], ['G4',0.4], ['A4',0.8], ['G4',0.8], ['D5',0.8], ['C5',1.0],
@@ -416,6 +456,7 @@ Thank you for becoming the dearest part of my life. I promise to give you as muc
           b.innerText = tapMessages[Math.floor(Math.random()*tapMessages.length)];
           tapArea.appendChild(b);
           setTimeout(()=> b.remove(), 900);
+          playInteractionSound('pop'); // ADDED: Sound effect
           el.remove();
         });
         setTimeout(()=> el.remove(), 7000 + Math.random()*3000);
@@ -436,18 +477,46 @@ Thank you for becoming the dearest part of my life. I promise to give you as muc
     }
 
     /***********************
-     * Love meter
+     * Love meter with Milestone Messages
      ***********************/
     const meterFill = document.getElementById('meterFill');
+    const meterMessage = document.getElementById('meterMessage'); // ADDED
     let lovePercent = 0;
+    
+    const milestoneMessages = [ // ADDED
+        { threshold: 100, message: "💖 Overflow! My heart is all yours, forever! 💖" },
+        { threshold: 75, message: "Only a little more to fill our future! 💍" },
+        { threshold: 50, message: "Halfway to endless love and happiness! ✨" },
+        { threshold: 25, message: "Our love is beautifully growing, sweetheart! 💕" }
+    ];
+
+    function updateMeterMessage(){ // ADDED
+        meterMessage.innerText = '';
+        const currentMilestone = milestoneMessages.find(m => lovePercent >= m.threshold);
+
+        if(currentMilestone){
+            meterMessage.innerText = currentMilestone.message;
+            if(currentMilestone.threshold === 100) spawnConfettiBurst();
+        }
+    }
+    
     document.getElementById('fillLove').addEventListener('click', ()=>{
       if(lovePercent >= 100) return;
+      
+      const prevPercent = lovePercent; // ADDED
+
       lovePercent += 12 + Math.floor(Math.random()*18);
       if(lovePercent > 100) lovePercent = 100;
+
       meterFill.style.width = lovePercent + '%';
-      if(lovePercent === 100){
-        spawnConfettiBurst();
+      
+      const newMilestoneHit = milestoneMessages.some(m => lovePercent >= m.threshold && prevPercent < m.threshold); // ADDED
+
+      if(newMilestoneHit) { // ADDED
+          updateMeterMessage();
       }
+      
+      playInteractionSound('tap'); // ADDED: Sound effect
     });
 
     /***********************
@@ -460,6 +529,7 @@ Thank you for becoming the dearest part of my life. I promise to give you as muc
             if(isOpen) return;
             isOpen = true;
             container.classList.add('gift-open');
+            playInteractionSound('sparkle'); // ADDED: Sound effect
             spawnConfettiBurst(); // Add a sparkle effect
             // Optional: Make the button to the next page appear/glow
         });
@@ -505,9 +575,6 @@ Thank you for becoming the dearest part of my life. I promise to give you as muc
 
     // hide nav until started
     document.getElementById('navControls').style.display = 'none';
-
-    // Call init for the gift box once (it will run in startBirthday later)
-    // initGiftBox(); 
   </script>
 </body>
 </html>
